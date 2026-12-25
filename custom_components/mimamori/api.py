@@ -71,11 +71,15 @@ class MimamoriClient:
                         raise NotMimamori("no API here (mimamori older than v0.3.5?)")
                     if resp.status != 200:
                         raise CannotConnect(f"HTTP {resp.status}")
-                    body = await resp.content.read(MAX_RESPONSE_BYTES + 1)
+                    # content.read(n) returns what has arrived so far, which may be only the
+                    # first part of the answer: read on until its end
+                    body = bytearray()
+                    async for chunk in resp.content.iter_chunked(64 * 1024):
+                        body += chunk
+                        if len(body) > MAX_RESPONSE_BYTES:
+                            raise NotMimamori("answer too large")
         except (aiohttp.ClientError, TimeoutError) as err:
             raise CannotConnect(str(err) or type(err).__name__) from err
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise NotMimamori("answer too large")
         try:
             data = json.loads(body)
         except ValueError as err:

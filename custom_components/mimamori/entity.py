@@ -60,7 +60,7 @@ _VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
 
 def _via(coordinator: MimamoriCoordinator, collection: str | None, item: dict | None) -> dict:
     """The link to the parent device (the server, or a drive's host)."""
-    parent = device_info(coordinator, collection, item)
+    parent = _device_fields(coordinator, collection, item)
     ident = next(iter(parent["identifiers"]))
     if not _VIA_DEVICE_ID:
         return {"via_device": ident}
@@ -74,17 +74,24 @@ def _via(coordinator: MimamoriCoordinator, collection: str | None, item: dict | 
 
 def device_info(coordinator: MimamoriCoordinator, collection: str | None,
                 item: dict | None) -> DeviceInfo:
+    return DeviceInfo(**_device_fields(coordinator, collection, item))
+
+
+def _device_fields(coordinator: MimamoriCoordinator, collection: str | None,
+                   item: dict | None) -> dict[str, Any]:
+    """The fields of a DeviceInfo as a plain dict: since Home Assistant 2026.12 DeviceInfo is
+    a dataclass and cannot be changed or unpacked like a dict any more."""
     server = coordinator.data.section("server")
     if collection is None:
-        return DeviceInfo(
+        return dict(
             identifiers={(DOMAIN, device_id(coordinator, "server"))},
             name="mimamori", manufacturer="mimamori", model="Server",
             sw_version=server.get("version"), configuration_url=server.get("url"),
             entry_type=DeviceEntryType.SERVICE)
     item = item or {}
     kind = COLLECTIONS[collection]
-    info = DeviceInfo(identifiers={(DOMAIN, device_id(coordinator, kind, item.get("id")))},
-                      manufacturer="mimamori", configuration_url=item.get("url"))
+    info = dict(identifiers={(DOMAIN, device_id(coordinator, kind, item.get("id")))},
+                manufacturer="mimamori", configuration_url=item.get("url"))
     if kind == "drive" and (host := coordinator.data.hosts.get(item.get("host_id"))):
         info.update(_via(coordinator, "hosts", host))
     else:
