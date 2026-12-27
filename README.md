@@ -100,6 +100,17 @@ Report security problems privately, see [SECURITY.md](SECURITY.md).
 
 The integration uses mimamori's read-only API, described in [docs/api.md](https://github.com/Pascal2108/mimamori/blob/main/docs/api.md) of the mimamori repository. Everything shown here comes from `GET /api/v1/summary`.
 
+`tests/end_to_end.py` sets the integration up in a real Home Assistant with a real mimamori server, both in throwaway Docker containers, and checks the dialogs, entities, devices and failures. On GitHub it runs for the oldest supported and the newest Home Assistant (`.github/workflows/test.yml`). To run it yourself you need Docker and Python 3.13 or newer:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install --require-hashes -r tests/requirements.txt
+.venv/bin/python tests/end_to_end.py            # the newest Home Assistant
+.venv/bin/python tests/end_to_end.py 2025.3.0   # the oldest supported one
+```
+
+`--server` takes another mimamori image, e.g. one you built yourself.
+
 ## License
 
 Free software under the [AGPL-3.0](LICENSE), without warranty.

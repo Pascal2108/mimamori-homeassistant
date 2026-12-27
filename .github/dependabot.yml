@@ -1,7 +1,11 @@
-# Weekly pull requests for updates of the GitHub Actions
+# Weekly pull requests for updates of the GitHub Actions and the test's packages
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /tests
     schedule:
       interval: weekly

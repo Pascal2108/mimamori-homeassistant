@@ -154,8 +154,13 @@ class MimamoriOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None
                               ) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(
-                data={CONF_SCAN_SECONDS: int(user_input[CONF_SCAN_SECONDS])})
+            options = {CONF_SCAN_SECONDS: int(user_input[CONF_SCAN_SECONDS])}
+            # Saved here already, so that the reload finds the new value. No update listener:
+            # it would reload a second time after a new address or token, and Home Assistant
+            # warns about that. OptionsFlowWithReload does not exist yet in 2025.3.
+            if self.hass.config_entries.async_update_entry(self.config_entry, options=options):
+                self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+            return self.async_create_entry(data=options)
         current = self.config_entry.options.get(
             CONF_SCAN_SECONDS, int(DEFAULT_SCAN_INTERVAL.total_seconds()))
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
